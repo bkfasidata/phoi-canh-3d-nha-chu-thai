@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phối cảnh 3D – Nhà ở gia đình chú Thái, TP Vĩnh Yên</title>
+<meta name="claude:search" content="Mô hình 3D tương tác của một nhà phố 3 tầng + tum dựng theo bản vẽ kiến trúc, kèm concept nội thất hiện đại tối giản. Người xem xoay quanh nhà, chuyển góc nhìn ngoại thất, mặt bằng có kích thước trục, cắt tầng kiểu dollhouse, đi bộ trong phòng khách, bếp đảo, quầy bar và chỗ đỗ xe VinFast VF8. Có bật tắt tầng, trần thạch cao, nhãn phòng và chế độ ban đêm. Giống một bản phối cảnh kiến trúc / architectural visualization.">
+
+<style>
+  :root { --ink:#1f1f22; --mute:#6b6760; --line:#e4e0d8; --bg:rgba(250,249,246,.94); --acc:#7a5638; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#d3dde6; font:13px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink); }
+  #app, #labels { position:fixed; inset:0; }
+  #labels { pointer-events:none; overflow:hidden; }
+  .lbl { position:absolute; left:0; top:0; white-space:nowrap; will-change:transform; }
+  .lbl.room { background:rgba(31,31,34,.78); color:#fff; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; letter-spacing:.03em; text-align:center; }
+  .lbl.room small, .lbl.car small { display:block; font-weight:400; opacity:.75; font-size:10px; letter-spacing:0; }
+  .lbl.car { background:#24394f; color:#fff; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; text-align:center; }
+  .lbl.axis { width:24px; height:24px; border:1.5px solid #b0302a; border-radius:50%; background:#fff; color:#b0302a; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .lbl.dim { color:#b0302a; font-weight:700; font-size:11px; background:rgba(255,255,255,.85); padding:0 4px; border-radius:2px; }
+  .lbl.lvl { color:#fff; background:#b0302a; font-size:10px; font-weight:700; padding:1px 5px; border-radius:2px; }
+  #panel { position:fixed; left:12px; top:12px; width:290px; max-height:calc(100% - 24px); overflow:auto; background:var(--bg); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.12); }
+  #panel header { padding:14px 16px 10px; border-bottom:1px solid var(--line); position:relative; }
+  #panel h1 { font-size:15px; margin:0 0 2px; letter-spacing:.01em; }
+  #panel .sub { color:var(--mute); font-size:11.5px; }
+  #toggle { position:absolute; right:10px; top:10px; border:1px solid var(--line); background:#fff; border-radius:6px; width:28px; height:28px; cursor:pointer; font-size:14px; }
+  #panel.min section { display:none; }
+  section { padding:10px 16px 12px; border-bottom:1px solid var(--line); }
+  section:last-child { border-bottom:0; }
+  h2 { font-size:10.5px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:0 0 8px; font-weight:700; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .btns button { font:inherit; font-size:12px; text-align:left; padding:6px 8px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; color:var(--ink); }
+  .btns button:hover { border-color:#bdb5a8; }
+  .btns button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .tg { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; }
+  .tg label { display:flex; gap:6px; align-items:center; cursor:pointer; font-size:12.5px; }
+  .sw { display:grid; grid-template-columns:22px 1fr; gap:5px 8px; align-items:center; font-size:12px; }
+  .sw i { width:22px; height:16px; border-radius:3px; border:1px solid rgba(0,0,0,.12); display:block; background-size:cover; }
+  .sw span b { font-weight:600; } .sw span em { color:var(--mute); font-style:normal; }
+  ul { margin:0; padding-left:16px; font-size:12px; } li { margin:2px 0; }
+  .spec { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:12px; } .spec dt { color:var(--mute); } .spec dd { margin:0; font-weight:600; }
+  #walkhint { display:none; position:fixed; left:50%; bottom:14px; transform:translateX(-50%); background:rgba(31,31,34,.8); color:#fff; padding:6px 12px; border-radius:20px; font-size:12px; }
+  .note { font-size:11px; color:var(--mute); margin-top:6px; }
+  @media (max-width:700px){ #panel{ width:calc(100% - 24px); max-height:45%; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<aside id="panel">
+  <header>
+    <h1>Nhà ở gia đình chú Thái</h1>
+    <div class="sub">TP Vĩnh Yên · 3 tầng + tum · concept nội thất hiện đại tối giản</div>
+    <button id="toggle" title="Thu gọn / mở rộng">☰</button>
+  </header>
+  <section>
+    <h2>Góc nhìn</h2>
+    <div class="btns">
+      <button data-v="ext">Phối cảnh ngoại thất</button>
+      <button data-v="front">Mặt đứng trục 1</button>
+      <button data-v="rear">Phối cảnh phía sau</button>
+      <button data-v="plan">Mặt bằng + kích thước</button>
+      <button data-v="doll">Cắt tầng 1 (nội thất)</button>
+      <button data-v="doll2">Cắt tầng 2</button>
+      <button data-v="living">Trong P.khách</button>
+      <button data-v="tvv">Hướng vách TV</button>
+      <button data-v="kitchen">Bếp + đảo bếp</button>
+      <button data-v="bar">Quầy bar + P.ăn</button>
+      <button data-v="garage">Chỗ đỗ VF8</button>
+      <button data-v="well">Nhìn lên giếng trời</button>
+    </div>
+  </section>
+  <section>
+    <h2>Hiển thị</h2>
+    <div class="tg">
+      <label><input type="checkbox" data-f="f2">Tầng 2</label>
+      <label><input type="checkbox" data-f="f3">Tầng 3</label>
+      <label><input type="checkbox" data-f="rf">Mái + tum</label>
+      <label><input type="checkbox" data-f="ceil">Trần thạch cao</label>
+      <label><input type="checkbox" data-f="furn">Nội thất</label>
+      <label><input type="checkbox" data-f="car">Xe VF8</label>
+      <label><input type="checkbox" data-f="lbl">Tên phòng</label>
+      <label><input type="checkbox" data-f="dim">Kích thước</label>
+      <label><input type="checkbox" data-f="night">Ban đêm</label>
+      <label><input type="checkbox" data-f="cut">Cắt ngang</label>
+    </div>
+  </section>
+  <section>
+    <h2>Kích thước kỹ thuật (theo KT01–KT25)</h2>
+    <dl class="spec">
+      <dt>Lưới trục 1-2-3-4</dt><dd>6.290 + 4.310 + 4.570 = 15.170</dd>
+      <dt>Lưới trục A-B-C</dt><dd>4.690 + 3.090 = 7.780</dd>
+      <dt>Chiều dài khu đất</dt><dd>≈ 20.000 (sân trước ≈ 3.100)</dd>
+      <dt>Cốt tầng</dt><dd>±0.000 · +3.900 · +7.500 · +11.100</dd>
+      <dt>Cao tầng</dt><dd>3.900 / 3.600 / 3.600</dd>
+      <dt>Tường</dt><dd>bao 220 · ngăn 110 · sàn BTCT 120</dd>
+      <dt>Cốt sân · sảnh</dt><dd>để xe -0.500 · sảnh phụ -0.300</dd>
+      <dt>Thang</dt><dd>21 bậc (T1→T2) · thang máy, hố PIT -1.400</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Bảng màu trang trí</h2>
+    <div class="sw">
+      <i style="background:#EEEBE5"></i><span><b>Màu #1</b> <em>trắng ngà – tường mặt tiền, trần</em></span>
+      <i style="background:#6F6D69"></i><span><b>Màu #2</b> <em>đá xám ốp – trụ cổng, bồn cây</em></span>
+      <i style="background:#D6D0C6"></i><span><b>Màu #3</b> <em>be xám – tường lõm tầng 2</em></span>
+      <i style="background:#2B2B2F"></i><span><b>Màu #4</b> <em>than chì – lam, cổng, khung nhôm</em></span>
+      <i style="background:linear-gradient(90deg,#c9a575,#d8b88a,#c19c6d)"></i><span><b>Gỗ sồi</b> <em>sàn gỗ, tủ bếp, tủ áo</em></span>
+      <i style="background:linear-gradient(90deg,#5e3f2a,#74503a,#5a3b27)"></i><span><b>Gỗ óc chó</b> <em>vách TV, quầy bar, đầu giường</em></span>
+      <i style="background:#CFC6B8"></i><span><b>Vải be</b> <em>sofa, ghế ăn, rèm voan</em></span>
+      <i style="background:#B8935A"></i><span><b>Đồng mờ</b> <em>đèn thả đảo bếp, phụ kiện</em></span>
+    </div>
+  </section>
+  <section>
+    <h2>Gợi ý nội thất tầng 1</h2>
+    <ul>
+      <li><b>P.khách:</b> sofa chữ L vải be, armchair ghi, bàn trà gỗ sồi tròn, vách TV óc chó + TV 75" + kệ treo hắt LED, rèm voan.</li>
+      <li><b>P.ăn:</b> bàn 8 ghế dưới giếng trời Ø1.9m, viền LED tròn trên trần, 2 đèn thả.</li>
+      <li><b>Quầy bar:</b> mặt sau vách TV – tủ rượu 3 tầng kệ hắt LED, mặt đá thạch anh.</li>
+      <li><b>Bếp:</b> tủ chữ I dọc tường A (bếp từ, chậu, hút mùi âm), tủ lạnh side-by-side + tủ cao.</li>
+      <li><b>Đảo bếp</b> 1.8×0.8m mặt thạch anh ốp waterfall, liền <b>quầy bar cao 1.1m</b> + 3 ghế đôn, 3 đèn thả đồng.</li>
+      <li><b>Trần thạch cao</b> giật cấp 3.25/3.50m, khe hắt LED 3000K, đèn âm trần.</li>
+      <li><b>Sảnh – gara:</b> VinFast VF8 đỗ lùi (cốt -0.500), sạc treo tường, tủ giày + gương.</li>
+    </ul>
+    <div class="note">Mái: dựng mái bằng + tum theo mặt cắt KT21 và phối cảnh (bản KT05 thể hiện phương án mái dốc 40%).</div>
+  </section>
+</aside>
+<div id="walkhint">Kéo chuột để nhìn quanh · W A S D để đi · Q / E hạ – nâng</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
