@@ -573,7 +573,7 @@ function chair(p, x, y, z, yaw) {
   bx(g, .46, .06, .46, 0, .47, 0, mFab); bx(g, .05, .42, .44, -.22, .72, 0, mWal);
   return g;
 }
-function stool(p, x, y, z) { const g = G(p, x, y, z); cyl(g, .2, .05, 0, .76, 0, mWal); cyl(g, .025, .72, 0, .38, 0, mBlack, 10); cyl(g, .2, .02, 0, .01, 0, mBlack); cyl(g, .16, .015, 0, .3, 0, mBlack, 24); return g; }
+function stool(p, x, y, z, h = .76) { const g = G(p, x, y, z); cyl(g, .2, .05, 0, h, 0, mWal); cyl(g, .025, h - .04, 0, (h - .04) / 2, 0, mBlack, 10); cyl(g, .2, .02, 0, .01, 0, mBlack); cyl(g, .16, .015, 0, h * .4, 0, mBlack, 24); return g; }
 function plant(p, x, y, z, s = 1) {
   const g = G(p, x, y, z); cyl(g, .2 * s, .42 * s, 0, .21 * s, 0, mChar, 20, .23 * s);
   cyl(g, .19 * s, .02, 0, .42 * s, 0, mSoil); cyl(g, .02, .7 * s, 0, .75 * s, 0, mk(0x5b4636), 6);
@@ -618,27 +618,27 @@ function rug(p, x0, x1, z0, z1, y, m = mRug) { B(p, x0, x1, y, y + .012, z0, z1,
 // ---- 7.1 Phòng khách ----
 {
   const p = FU1;
-  rug(p, 1.75, 5.0, 0.95, 3.85, 0, mRug);
-  sofa(p, 2.15, 0, 2.3, 0, 2.9);                         // sofa văng hướng về vách TV
-  sofa(p, 3.35, 0, .62, -90, 1.5);                      // ghế góc chữ L
-  sofa(p, 5.05, 0, 3.75, 125, .9, .85, mFabD);          // armchair
-  { const g = G(p, 3.55, 0, 2.35); cyl(g, .5, .04, 0, .38, 0, mOak, 40); cyl(g, .18, .36, 0, .18, 0, mBlack, 24); cyl(g, .32, .04, .55, .3, .75, mWal, 32); cyl(g, .05, .28, .55, .14, .75, mBlack, 12); }
-  // vách TV gỗ óc chó (phân chia khách – ăn), mặt sau là quầy bar/tủ rượu
-  B(p, 5.88, X2 + .1, 0, 2.7, 0.95, 3.45, mWal);
-  B(p, 5.86, 5.89, 0.55, .6, 1.0, 3.4, mLED);
-  B(p, 5.45, 5.88, .25, .45, 1.05, 3.35, mOak);         // kệ TV treo
-  B(p, 5.46, 5.48, .24, .25, 1.1, 3.3, mLED);
-  tv(p, 5.85, 1.35, 2.2, 180, 1.65, .95);               // TV 75"
+  // Bố cục thoáng: bỏ vách TV đứng → P.khách – P.ăn – bếp thông suốt 15m.
+  // TV treo tường trục A trên tấm ốp lam gỗ mỏng (dày 20mm), kệ treo không chân.
+  const tx = 3.3;                                         // trục giữa khu khách
+  rug(p, 1.8, 4.8, 0.95, 3.95, 0, mRug);
+  for (let x = 1.9; x < 4.7; x += .06) B(p, x, x + .04, 0, 2.9, ZA + .11, ZA + .13, mOak); // ốp lam gỗ sồi sau TV
+  B(p, 1.9, 4.7, 2.9, 2.92, ZA + .11, ZA + .15, mLED);
+  tv(p, tx, 1.3, ZA + .16, -90, 1.65, .95);             // TV 75" treo tường
+  B(p, tx - 1.2, tx + 1.2, .32, .48, ZA + .13, ZA + .45, mWal);   // kệ TV treo, không chạm sàn
+  B(p, tx - 1.15, tx + 1.15, .31, .32, ZA + .15, ZA + .43, mLED);
+  sofa(p, tx, 0, 3.35, 90, 2.8);                        // sofa văng thẳng quay về TV (cách TV ~3.1m)
+  sofa(p, 1.05, 0, 1.55, -20, .85, .85, mFabD);         // 1 armchair cạnh vách kính
+  { const g = G(p, tx, 0, 2.15); cyl(g, .5, .04, 0, .38, 0, mOak, 40); cyl(g, .18, .36, 0, .18, 0, mBlack, 24); }
+  { const g = G(p, 5.0, 0, 3.5); cyl(g, .22, .04, 0, .5, 0, mWal, 32); cyl(g, .04, .48, 0, .24, 0, mBlack, 12); }
   plant(p, .45, 0, .45, 1.1); plant(p, .45, 0, 4.3, .9);
-  { const g = G(p, 1.75, 0, .35); cyl(g, .15, .03, 0, .015, 0, mBlack); cyl(g, .012, 1.7, 0, .85, 0, mBlack, 8); sph(g, .14, .2, 1.68, .3, mLinen, .8); }
+  { const g = G(p, 1.55, 0, 3.75); cyl(g, .15, .03, 0, .015, 0, mBlack); cyl(g, .012, 1.7, 0, .85, 0, mBlack, 8); sph(g, .14, .2, 1.68, -.2, mLinen, .8); }
   // rèm voan 2 bên vách kính
   B(p, .12, .16, 0.02, 3.2, .2, .75, mLinen); B(p, .12, .16, 0.02, 3.2, 3.95, 4.5, mLinen);
   B(p, .1, .2, 3.18, 3.22, .15, 4.6, mChar);
-  // tranh trên tường A
-  B(p, 2.4, 4.0, 1.25, 2.2, .11, .14, mk(0xb9a58c)); B(p, 2.45, 3.95, 1.3, 2.15, .14, .145, mk(0xe9e1d3));
   pointLight(p, 3.2, 3.0, 2.3, 6, 7);
 }
-// ---- 7.2 Phòng ăn + quầy bar + bếp đảo ----
+// ---- 7.2 Phòng ăn + bếp đảo ----
 {
   const p = FU1;
   // bàn ăn 8 chỗ dưới giếng trời
@@ -648,9 +648,6 @@ function rug(p, x0, x1, z0, z1, y, m = mRug) { B(p, x0, x1, y, y + .012, z0, z1,
   B(p, tx - .3, tx + .3, 0, .03, tz - .95, tz - .8, mBlack); B(p, tx - .3, tx + .3, 0, .03, tz + .8, tz + .95, mBlack);
   for (const zz of [-.9, -.3, .3, .9]) { chair(p, tx - .72, 0, tz + zz, 0); chair(p, tx + .72, 0, tz + zz, 180); }
   B(p, tx - .2, tx + .2, .76, .78, tz - .55, tz - .25, mChar); plant(p, tx, .76, tz + .25, .35);
-  // quầy bar sau vách TV: tủ rượu + mặt quầy
-  B(p, X2 + .1, X2 + .5, 0, .9, 1.05, 3.35, mWal); B(p, X2 + .08, X2 + .55, .9, .94, 1.0, 3.4, mQuartz);
-  for (const yy of [1.35, 1.75, 2.15]) { B(p, X2 + .1, X2 + .35, yy, yy + .03, 1.2, 3.2, mOak); B(p, X2 + .1, X2 + .12, yy - .02, yy, 1.2, 3.2, mLED); for (let i = 0; i < 9; i++) cyl(p, .035, .3, X2 + .22, yy + .18, 1.35 + i * .2, i % 3 ? mk(0x3d1c1e, { roughness: .2 }) : mk(0x2f3a2b, { roughness: .2 }), 10); }
   // bếp chữ I dọc tường A
   const kz0 = ZA + .11, kz1 = .71;
   B(p, 11.24, 13.5, 0, .1, kz0, kz1 - .05, mBlack);
@@ -671,14 +668,11 @@ function rug(p, x0, x1, z0, z1, y, m = mRug) { B(p, x0, x1, y, y + .012, z0, z1,
   B(p, 14.62, 14.64, .05, 1.83, .76, .765, mBlack);
   B(p, 14.55, 14.58, .8, 1.5, .765, .79, mBlack); B(p, 14.68, 14.71, .8, 1.5, .765, .79, mBlack);
   B(p, 14.25, 14.5, 1.15, 1.45, .765, .768, mk(0x1d2228, { roughness: .1 }));
-  // ĐẢO BẾP + QUẦY BAR liền khối
+  // ĐẢO BẾP (không quầy bar): mặt đá đua 300 phía phòng ăn, ghế đôn thấp gọn dưới mặt đá
   B(p, 11.75, 13.55, 0, .86, 1.71, 2.53, mOak);
-  B(p, 11.72, 13.58, .86, .9, 1.69, 2.55, mQuartz);
-  B(p, 11.72, 11.76, 0, .86, 1.69, 2.55, mQuartz); B(p, 13.54, 13.58, 0, .86, 1.69, 2.55, mQuartz);   // waterfall
-  B(p, 11.9, 13.45, .86, 1.06, 2.5, 2.56, mWal);                                    // tấm chắn quầy
-  B(p, 11.75, 13.55, 1.06, 1.1, 2.4, 2.95, mWal);                                   // mặt quầy bar cao 1.1m
-  B(p, 11.75, 13.55, 1.04, 1.06, 2.93, 2.95, mLED);
-  for (const x of [12.1, 12.65, 13.2]) stool(p, x, 0, 3.25);
+  B(p, 11.72, 13.58, .86, .9, 1.69, 2.85, mQuartz);
+  B(p, 11.72, 11.76, 0, .86, 1.69, 2.85, mQuartz); B(p, 13.54, 13.58, 0, .86, 1.69, 2.85, mQuartz);   // waterfall
+  for (const x of [12.2, 13.1]) stool(p, x, 0, 2.95, .62);
   for (const x of [12.05, 12.65, 13.25]) pendant(p, x, 3.2, 2.1, 1.25, mBrass);
   for (const x of [7.85, 9.1]) pendant(p, x, 3.25, 1.95, 1.05, mBlack);
   plant(p, 15.0 - .4, 0, 3.75, .8);
@@ -787,7 +781,7 @@ function label(x, y, z, text, grp, cls = 'room') {
 }
 const R = (x, z, t, lv, grp) => label(x, F[lv] + 1.2, z, t, grp ?? [L1, L2, L3, RF][lv]);
 R(3.2, 2.0, 'PHÒNG KHÁCH<small>±0.000 · sàn gỗ</small>', 0);
-R(8.4, 3.6, 'PHÒNG ĂN + QUẦY BAR<small>±0.000 · giếng trời Ø1.9m</small>', 0);
+R(8.4, 3.6, 'PHÒNG ĂN<small>±0.000 · giếng trời Ø1.9m</small>', 0);
 R(12.6, 3.2, 'BẾP + ĐẢO BẾP<small>±0.000</small>', 0);
 R(-.3, 6.2, 'CHỖ ĐỂ XE VF8<small>-0.500</small>', 0);
 R(4.2, 6.3, 'SẢNH PHỤ<small>-0.300</small>', 0);
@@ -851,10 +845,10 @@ const VIEWS = {
   doll: { pos: [-3.5, 17, 17.5], tgt: [7.0, 0, 3.4], f: { f2: 0, f3: 0, rf: 0, ceil: 0 }, clip: 2.45 },
   doll2: { pos: [-3.5, 21, 17.5], tgt: [7.0, 3.9, 3.4], f: { f2: 1, f3: 0, rf: 0, ceil: 0 }, clip: F[1] + 2.45 },
   plan: { pos: [5.2, 40, 4.4], tgt: [5.2, 0, 3.9], f: { f2: 0, f3: 0, rf: 0, ceil: 0, dim: 1, lbl: 1 }, clip: 1.5 },
-  living: { pos: [5.3, 1.6, 4.1], tgt: [1.0, 1.1, 1.6], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
-  tvv: { pos: [1.2, 1.55, 3.9], tgt: [5.9, 1.4, 1.8], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
+  living: { pos: [6.2, 1.65, 4.2], tgt: [0.6, 1.1, 1.2], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
+  tvv: { pos: [3.3, 1.5, 4.35], tgt: [3.3, 1.25, 0], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
   kitchen: { pos: [7.0, 1.65, 4.3], tgt: [13.2, 1.0, 1.3], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
-  bar: { pos: [13.9, 1.6, 4.0], tgt: [7.6, 1.3, 1.6], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
+  open: { pos: [14.6, 1.65, 3.3], tgt: [1.5, 1.2, 1.6], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
   garage: { pos: [5.5, 1.6, 5.25], tgt: [-1.0, .6, 6.5], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
   well: { pos: [8.3, 1.2, 3.4], tgt: [8.44, 9, 1.77], f: { f2: 1, f3: 1, rf: 1, ceil: 1 }, walk: 1 },
 };
