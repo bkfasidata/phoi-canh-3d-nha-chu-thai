@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Phối cảnh 3D – Nhà ở gia đình chú Thái, TP Vĩnh Yên</title>
-<meta name="claude:search" content="Mô hình 3D tương tác của một nhà phố 3 tầng + tum dựng theo bản vẽ kiến trúc, kèm concept nội thất hiện đại tối giản. Người xem xoay quanh nhà, chuyển góc nhìn ngoại thất, mặt bằng có kích thước trục, cắt tầng kiểu dollhouse, đi bộ trong phòng khách, bếp đảo và chỗ đỗ xe VinFast VF8. Có bật tắt tầng, trần thạch cao, nhãn phòng và chế độ ban đêm. Giống một bản phối cảnh kiến trúc / architectural visualization.">
+<meta name="claude:search" content="Mô hình 3D tương tác của một nhà phố 3 tầng + tum dựng theo bản vẽ kiến trúc, kèm concept nội thất hiện đại tối giản. Người xem xoay quanh nhà, chuyển góc nhìn ngoại thất, mặt bằng có kích thước trục, cắt tầng kiểu dollhouse, đi bộ trong phòng khách, bếp đảo và chỗ đỗ xe, xuất ảnh HD VinFast VF8. Có bật tắt tầng, trần thạch cao, nhãn phòng và chế độ ban đêm. Giống một bản phối cảnh kiến trúc / architectural visualization.">
 
 <style>
   :root { --ink:#1f1f22; --mute:#6b6760; --line:#e4e0d8; --bg:rgba(250,249,246,.94); --acc:#7a5638; }
@@ -83,6 +83,10 @@
       <label><input type="checkbox" data-f="dim">Kích thước</label>
       <label><input type="checkbox" data-f="night">Ban đêm</label>
       <label><input type="checkbox" data-f="cut">Cắt ngang</label>
+      <label><input type="checkbox" data-f="hq">Chất lượng cao</label>
+    </div>
+    <div class="btns" style="margin-top:8px;grid-template-columns:1fr">
+      <button id="shot">⤓ Xuất ảnh HD (PNG)</button>
     </div>
   </section>
   <section>
@@ -101,10 +105,12 @@
   <section>
     <h2>Bảng màu trang trí</h2>
     <div class="sw">
-      <i style="background:#EEEBE5"></i><span><b>Màu #1</b> <em>trắng ngà – tường mặt tiền, trần</em></span>
-      <i style="background:#6F6D69"></i><span><b>Màu #2</b> <em>đá xám ốp – trụ cổng, bồn cây</em></span>
-      <i style="background:#D6D0C6"></i><span><b>Màu #3</b> <em>be xám – tường lõm tầng 2</em></span>
-      <i style="background:#2B2B2F"></i><span><b>Màu #4</b> <em>than chì – lam, cổng, khung nhôm</em></span>
+      <i style="background:#EEEBE5"></i><span><b>Trắng ngà</b> <em>khung nhà, dải lan can tầng 3, diềm mái</em></span>
+      <i style="background:#8f8b86"></i><span><b>Vữa xám</b> <em>tường lõm tầng 2, phòng thờ tầng 3</em></span>
+      <i style="background:linear-gradient(135deg,#e6e2db 60%,#b9b4ad)"></i><span><b>Đá marble</b> <em>bệ ban công, bồn cây</em></span>
+      <i style="background:#cdc8c0"></i><span><b>Granite sáng</b> <em>trụ cổng, bệ hàng rào</em></span>
+      <i style="background:#3a3c3f"></i><span><b>Than chì</b> <em>cổng xe, lam đứng, mái đua, khung cửa</em></span>
+      <i style="background:linear-gradient(90deg,#8a4f28,#a8683a,#7d4522)"></i><span><b>Gỗ teak</b> <em>cửa chính 4 cánh, nan hàng rào</em></span>
       <i style="background:linear-gradient(90deg,#c9a575,#d8b88a,#c19c6d)"></i><span><b>Gỗ sồi</b> <em>sàn gỗ, tủ bếp, tủ áo</em></span>
       <i style="background:linear-gradient(90deg,#5e3f2a,#74503a,#5a3b27)"></i><span><b>Gỗ óc chó</b> <em>kệ TV treo, đầu giường, ghế</em></span>
       <i style="background:#CFC6B8"></i><span><b>Vải be</b> <em>sofa, ghế ăn, rèm voan</em></span>
@@ -119,6 +125,7 @@
       <li><b>P.ăn:</b> bàn 8 ghế dưới giếng trời Ø1.9m, viền LED tròn trên trần, 2 đèn thả.</li>
             <li><b>Bếp:</b> tủ chữ I dọc tường A (bếp từ, chậu, hút mùi âm), tủ lạnh side-by-side + tủ cao.</li>
       <li><b>Đảo bếp</b> 1.8×0.8m mặt thạch anh ốp waterfall, mặt đá đua 300 phía phòng ăn + 2 ghế đôn thấp cất gọn dưới mặt đá, 3 đèn thả đồng.</li>
+      <li><b>Mặt tiền (theo ảnh mẫu):</b> trụ granite sáng, hàng rào lam than chì xen gỗ teak trên bệ đá xẻ rãnh, cổng xe tôn đặc nan chớp + tay nắm inox, cửa chính gỗ teak 4 cánh tay nắm đồng, mái đua than chì, ban công marble + kính không khung + 5 lam đứng, cột lam gỗ ngang, sân thượng lan can kính trụ đen + ghế mây.</li>
       <li><b>Trần thạch cao</b> giật cấp 3.25/3.50m, khe hắt LED 3000K, đèn âm trần.</li>
       <li><b>Sảnh – gara:</b> VinFast VF8 đỗ lùi (cốt -0.500), sạc treo tường, tủ giày + gương.</li>
     </ul>

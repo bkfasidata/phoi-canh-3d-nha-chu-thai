@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /* =====================================================================
    NHÀ Ở GIA ĐÌNH CHÚ THÁI – TP VĨNH YÊN · phối cảnh 3D concept nội thất
@@ -51,7 +56,7 @@ const sun = new THREE.DirectionalLight(0xfff0da, 2.8);
 sun.position.set(-26, 40, 24);
 sun.target.position.set(6, 0, 4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 5, far: 120 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.025;
 scene.add(sun, sun.target);
@@ -71,7 +76,7 @@ function ctex(px, draw) {
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-function planks(seed, rows, hue, sat, lig, grain, gap, vertical) {
+function planks(seed, rows, hue, sat, lig, grain, gap, vertical, vari = 9) {
   return ctex(1024, (g, s) => {
     const r = rng(seed), h = s / rows;
     if (vertical) { g.translate(s, 0); g.rotate(Math.PI / 2); }
@@ -79,7 +84,7 @@ function planks(seed, rows, hue, sat, lig, grain, gap, vertical) {
       let x = -r() * s * 0.4;
       while (x < s) {
         const w = s * (0.38 + r() * 0.32), v = r();
-        g.fillStyle = `hsl(${hue + v * 6},${sat + v * 8}%,${lig + (v - 0.5) * 9}%)`;
+        g.fillStyle = `hsl(${hue + v * vari * .6},${sat + v * vari * .8}%,${lig + (v - 0.5) * vari}%)`;
         g.fillRect(x, i * h, w, h);
         for (let k = 0; k < 18; k++) {
           g.strokeStyle = `rgba(${grain},${0.04 + r() * 0.09})`; g.lineWidth = 0.6 + r() * 1.6;
@@ -93,7 +98,7 @@ function planks(seed, rows, hue, sat, lig, grain, gap, vertical) {
   });
 }
 const texOak = planks(3, 8, 31, 40, 64, '115,78,40', 'rgba(70,45,25,.45)');       // sàn gỗ sồi 150mm
-const texWal = planks(7, 10, 24, 34, 31, '40,22,10', 'rgba(25,15,8,.55)', true);  // gỗ óc chó (vân đứng)
+const texWal = planks(7, 10, 24, 34, 31, '40,22,10', 'rgba(25,15,8,.35)', true, 3);  // gỗ óc chó (vân đứng)
 const texDeck = planks(9, 9, 26, 30, 38, '40,22,10', 'rgba(20,12,6,.7)');         // sàn gỗ ngoài trời
 const texStone = ctex(1024, (g, s) => {                                           // đá ốp màu #2
   const r = rng(11); const rows = 4, h = s / rows;
@@ -123,6 +128,39 @@ const texGranite = tiles(5, 2, [30, 4, 47], 6, 'rgba(40,40,40,.5)');   // đá g
 const texPave = tiles(6, 2, [35, 5, 68], 6, 'rgba(90,90,90,.5)');      // lát sân
 const texCeram = tiles(8, 4, [40, 8, 88], 3, 'rgba(160,150,140,.6)');  // gạch WC 300x600 (xấp xỉ)
 const texRoof = tiles(10, 3, [20, 6, 62], 8, 'rgba(80,80,80,.5)');     // gạch lá nem / chống nóng
+// --- vật liệu mặt tiền theo ảnh mẫu ---
+function noiseFill(g, s, r, n, a, sz) { for (let k = 0; k < n; k++) { g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${r() * a})`; const q = sz * (0.5 + r()); g.fillRect(r() * s, r() * s, q, q); } }
+const texGrayPl = ctex(1024, (g, s) => {                       // vữa xám hoàn thiện (tường lõm tầng 2-3)
+  const r = rng(21); g.fillStyle = '#8f8b86'; g.fillRect(0, 0, s, s);
+  for (let k = 0; k < 160; k++) { const x = r() * s, y = r() * s, rr = 40 + r() * 160, gr = g.createRadialGradient(x, y, 0, x, y, rr); const c = r() < .5 ? '255,255,255' : '40,38,36'; gr.addColorStop(0, `rgba(${c},${.05 + r() * .05})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+  noiseFill(g, s, r, 26000, .07, 2);
+});
+const texMarble = ctex(1024, (g, s) => {                       // đá marble trắng vân xám (ban công, bồn cây)
+  const r = rng(31); g.fillStyle = '#e6e2db'; g.fillRect(0, 0, s, s); noiseFill(g, s, r, 9000, .035, 3);
+  for (let k = 0; k < 14; k++) {
+    let x = r() * s, y = r() * s; g.strokeStyle = `rgba(120,115,110,${.12 + r() * .18})`; g.lineWidth = .6 + r() * 2.2; g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 12; j++) { x += (r() - .3) * 110; y += (r() - .5) * 90; g.lineTo(x, y); } g.stroke();
+  }
+  g.strokeStyle = 'rgba(160,155,150,.55)'; g.lineWidth = 2; for (const q of [0, s / 2]) { g.beginPath(); g.moveTo(q, 0); g.lineTo(q, s); g.stroke(); } g.beginPath(); g.moveTo(0, 0); g.lineTo(s, 0); g.stroke();
+});
+const texGranL = ctex(512, (g, s) => { const r = rng(41); g.fillStyle = '#cdc8c0'; g.fillRect(0, 0, s, s); noiseFill(g, s, r, 22000, .13, 2.2); g.strokeStyle = 'rgba(120,115,110,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(s, 0); g.stroke(); });
+const texTeak = planks(51, 4, 24, 55, 37, '60,25,8', 'rgba(30,14,5,.25)', true, 2.5);      // gỗ teak cửa chính, hàng rào
+const texSlat = planks(61, 26, 27, 38, 47, '70,40,20', 'rgba(35,20,10,.85)');          // lam gỗ ngang cột trang trí
+const texFascia = ctex(1024, (g, s) => {                       // diềm sàn trắng – nét chỉ vát
+  g.fillStyle = '#f0ede8'; g.fillRect(0, 0, s, s); const r = rng(71); noiseFill(g, s, r, 6000, .025, 3);
+  g.strokeStyle = 'rgba(40,40,40,.75)'; g.lineWidth = 3;
+  const lines = [[[0, .2], [.18, .7], [.42, .55], [.55, 1]], [[.42, .55], [.7, .2], [1, .35]], [[.7, .2], [.78, 0]]];
+  for (const L of lines) { g.beginPath(); L.forEach(([u, v], i) => (i ? g.lineTo : g.moveTo).call(g, u * s, v * s)); g.stroke(); }
+});
+const texFab = ctex(256, (g, s) => {                           // vải dệt (nhân màu theo vật liệu)
+  const r = rng(81); g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < s; i += 2) { g.fillStyle = `rgba(0,0,0,${.03 + r() * .05})`; g.fillRect(0, i, s, 1); g.fillStyle = `rgba(255,255,255,${.04 + r() * .06})`; g.fillRect(i, 0, 1, s); }
+  noiseFill(g, s, r, 3000, .06, 1.5);
+});
+const texRattan = ctex(256, (g, s) => {                        // mây đan
+  g.fillStyle = '#b08c62'; g.fillRect(0, 0, s, s); const c = 16;
+  for (let i = 0; i < s; i += c) for (let j = 0; j < s; j += c) { g.fillStyle = ((i + j) / c) % 2 ? '#c9a77c' : '#9c784f'; g.fillRect(i + 1, j + 1, c - 2, c - 2); }
+});
 const tvTex = ctex(512, (g, s) => {
   const gr = g.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, '#26415c'); gr.addColorStop(.55, '#e7a46a'); gr.addColorStop(1, '#1b1d24');
   g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -160,10 +198,21 @@ const mGlass = mk(0xb7cfd8, { transparent: true, opacity: .22, roughness: .04, m
 const mGlassD = mk(0x55656c, { transparent: true, opacity: .45, roughness: .04, metalness: .3, side: THREE.DoubleSide, depthWrite: false });
 const mQuartz = mk(0xF5F4F1, { roughness: .22 });
 const mWhiteGloss = mk(0xF7F7F5, { roughness: .25 });
-const mFab = mk(0xCFC6B8, { roughness: 1 });
-const mFabD = mk(0x8E867B, { roughness: 1 });
-const mLinen = mk(0xEDE8DF, { roughness: 1 });
-const mRug = mk(0xBDB5A8, { roughness: 1 });
+const mFab = mk(0xD3CABC, { roughness: 1, map: texFab }, .25);
+const mFabD = mk(0x8E867B, { roughness: 1, map: texFab }, .25);
+const mLinen = mk(0xF0ECE4, { roughness: 1, map: texFab }, .35);
+const mRug = mk(0xBDB5A8, { roughness: 1, map: texFab }, .12);
+const mGrayPl = mk(0xffffff, { map: texGrayPl, roughness: .95, ...DS }, 3.0);
+const mMarble = mk(0xffffff, { map: texMarble, roughness: .3 }, 1.8);
+const mGranL = mk(0xffffff, { map: texGranL, roughness: .7 }, .6);
+const mTeak = mk(0xffffff, { map: texTeak, roughness: .45 }, 1.0);
+const mSlat = mk(0xffffff, { map: texSlat, roughness: .6 }, 1.2);
+const mFascia = mk(0xffffff, { map: texFascia, roughness: .9 }, 3.6);
+const mGate = mk(0x3a3c3f, { roughness: .45, metalness: .35 });
+const mRattan = mk(0xffffff, { map: texRattan, roughness: .8 }, .25);
+const mCeilWarm = mk(0xE8DCCB, { roughness: .9 });
+const mSheer = mk(0xF7F4EE, { transparent: true, opacity: .55, roughness: 1, side: THREE.DoubleSide, depthWrite: false });
+const mPlanter = mk(0xffffff, { map: texGrayPl, roughness: .9 }, 1.5);
 const mBrass = mk(0xB8935A, { roughness: .3, metalness: .9 });
 const mSteel = mk(0xC9CBCD, { roughness: .25, metalness: .9 });
 const mLeaf = mk(0x4E6B43, { roughness: .8 });
@@ -186,6 +235,8 @@ function scaleUV(g, w, h, d, ts) {
   const uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / ts, uv.getY(k) * dims[f][1] / ts); }
 }
+var _LEAF, _mLeafI;
+let _dl; const dlG = () => (_dl ??= new THREE.CylinderGeometry(.05, .05, .012, 16));
 function shadow(m, cast = true) { m.castShadow = cast; m.receiveShadow = true; return m; }
 // hộp theo toạ độ biên (kiến trúc)
 function B(p, x0, x1, y0, y1, z0, z1, mat, cast = true) {
@@ -197,7 +248,26 @@ function B(p, x0, x1, y0, y1, z0, z1, mat, cast = true) {
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); p.add(m); return m;
 }
 // hộp theo tâm (nội thất, toạ độ cục bộ)
-function bx(p, w, h, d, cx, cy, cz, mat) { return B(p, cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, cz - d / 2, cz + d / 2, mat); }
+// hộp bo cạnh (đồ nội thất): r = bán kính bo, UV chiếu theo pháp tuyến để vân gỗ/vải đúng tỉ lệ
+function triUV(g, ts) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ax >= ay && ax >= az) uv.setXY(i, p.getZ(i) / ts, p.getY(i) / ts);
+    else if (ay >= az) uv.setXY(i, p.getX(i) / ts, p.getZ(i) / ts);
+    else uv.setXY(i, p.getX(i) / ts, p.getY(i) / ts);
+  }
+  uv.needsUpdate = true;
+}
+function bx(p, w, h, d, cx, cy, cz, mat, r) {
+  if (w <= 1e-4 || h <= 1e-4 || d <= 1e-4) return null;
+  r = Math.min(r ?? .008, Math.min(w, h, d) * .45);
+  if (r < .002 || mat.transparent || mat.isMeshBasicMaterial) return B(p, cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, cz - d / 2, cz + d / 2, mat);
+  const g = new RoundedBoxGeometry(w, h, d, r > .025 ? 4 : 2, r);
+  if (mat.map) triUV(g, mat.userData.ts || 1.2);
+  const m = shadow(new THREE.Mesh(g, mat)); m.position.set(cx, cy, cz); p.add(m); return m;
+}
+const soft = (p, w, h, d, cx, cy, cz, mat, r = .05) => bx(p, w, h, d, cx, cy, cz, mat, r);
 function cyl(p, r, h, cx, cy, cz, mat, seg = 28, rTop) {
   const m = shadow(new THREE.Mesh(new THREE.CylinderGeometry(rTop ?? r, r, h, seg), mat), !mat.transparent && !mat.isMeshBasicMaterial);
   m.position.set(cx, cy, cz); p.add(m); return m;
@@ -261,6 +331,13 @@ function fins(p, axis, c, a0, a1, y0, y1, w, gap, depth, mat = mChar) {
   }
 }
 
+// lan can kính trụ thép đen, tay vịn đen
+function rail(p, axis, c, a0, a1, y0, h = 1.0) {
+  const n = Math.max(1, Math.round((a1 - a0) / 1.6));
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; axis === 'z' ? B(p, c - .025, c + .025, y0, y0 + h, a - .025, a + .025, mBlack) : B(p, a - .025, a + .025, y0, y0 + h, c - .025, c + .025, mBlack); }
+  axis === 'z' ? (B(p, c - .006, c + .006, y0 + .05, y0 + h - .06, a0, a1, mGlass), B(p, c - .03, c + .03, y0 + h - .04, y0 + h, a0, a1, mBlack))
+    : (B(p, a0, a1, y0 + .05, y0 + h - .06, c - .006, c + .006, mGlass), B(p, a0, a1, y0 + h - .04, y0 + h, c - .03, c + .03, mBlack));
+}
 // ---------- Groups ----------
 const SITE = new THREE.Group(), L1 = new THREE.Group(), L2 = new THREE.Group(), L3 = new THREE.Group(), RF = new THREE.Group();
 const FU1 = new THREE.Group(), FU2 = new THREE.Group(), FU3 = new THREE.Group(), FU4 = new THREE.Group();
@@ -280,7 +357,8 @@ L1.add(FU1, CE1); L2.add(FU2, CE2); L3.add(FU3, CE3); RF.add(FU4);
   B(SITE, XF, X1, -0.56, -0.5, ZB, ZC + T / 2, mPave, false);                 // sân để xe -0.500
   B(SITE, X1, X2 + .01, -0.56, -0.5, ZB, ZC, mPave, false);
   // cây vỉa hè
-  for (const z of [-9, 22]) { const g = G(SITE, XF - 1.6, -0.5, z); cyl(g, .12, 3, 0, 1.5, 0, mk(0x5b4636)); sph(g, 1.8, 0, 4, 0, mLeaf, .8); sph(g, 1.2, .6, 4.6, .4, mLeaf2, .8); }
+  tree(SITE, XF - 1.7, -0.5, -2.4, 7.5, 2.4); tree(SITE, XF - 1.7, -0.5, 10.4, 6.8, 2.2); tree(SITE, XF - 1.7, -0.5, 22, 6, 2);
+  for (const z of [-0.9, 8.7]) plant(SITE, XF - .9, -0.5, z, 1.4, 'bush', false);
 }
 
 /* =====================================================================
@@ -299,11 +377,23 @@ L1.add(FU1, CE1); L2.add(FU2, CE2); L3.add(FU3, CE3); RF.add(FU4);
   // --- tường bao ---
   W_(p, ZA, X1, XR + T / 2, T, -0.5, yT, mWall);                          // tường trục A
   W_(p, ZC, X1, XR + T / 2, T, -0.5, yT, mWall);                          // tường trục C
-  W_(p, ZA, XF, X1, T, -0.5, 2.3, mWall);                                 // tường rào sân trước (A)
-  W_(p, ZC, XF, X1, T, -0.5, 2.3, mWall);                                 // tường rào sân trước (C)
+  W_(p, ZA, XF, X1, T, -0.5, 2.1, mWall);                                 // tường rào sân trước (A)
+  W_(p, ZC, XF, X1, T, -0.5, 2.1, mWall);                                 // tường rào sân trước (C)
   Wz(p, XR, ZA, ZC, T, -0.5, yT, mWall, [{ a: 2.2, b: 3.3, y0: 2.0, y1: 3.0, t: 'win', n: 2 }]); // tường hậu
   // mặt tiền tầng 1 – trục 1: vách kính nhôm hệ 4 cánh + ô thoáng (theo MĐ A-B)
-  Wz(p, X1, ZA, ZB, T, -0.5, yT, mWall, [{ a: 0.6, b: 4.17, y0: 0, y1: 2.75, t: 'glass', n: 4, tr: 2.25 }]);
+  // (theo ảnh mẫu) cửa chính gỗ teak 4 cánh, tay nắm đồng dài
+  Wz(p, X1, ZA, ZB, T, -0.5, yT, mWall, [{ a: 0.55, b: 4.15, y0: 0, y1: 3.0, t: 'void' }]);
+  {
+    const lw = (4.15 - 0.55) / 4;
+    for (let i = 0; i < 4; i++) {
+      const a = 0.55 + i * lw;
+      B(p, X1 - .04, X1 + .03, 0, 2.99, a + .006, a + lw - .006, mTeak);
+      for (const yy of [.9, 2.1]) B(p, X1 - .045, X1 - .04, yy, yy + .008, a + .06, a + lw - .06, mk(0x3a2414));
+    }
+    for (const zz of [0.55 + 2 * lw - .07, 0.55 + 2 * lw + .07]) { B(p, X1 - .1, X1 - .085, .7, 1.75, zz - .012, zz + .012, mBrass); for (const yy of [.78, 1.67]) B(p, X1 - .09, X1 - .04, yy - .01, yy + .01, zz - .008, zz + .008, mBrass); }
+    B(p, X1 - .12, X1 + .02, 3.0, 3.6, 0.45, 4.25, mTeak);           // ốp gỗ phía trên cửa
+    B(p, X1 - .12, X1 + .02, 0, 3.0, 0.45, 0.55, mTeak); B(p, X1 - .12, X1 + .02, 0, 3.0, 4.15, 4.25, mTeak);
+  }
   // tường trục B: P.khách ↔ sảnh phụ (lối vào 2.0m)
   W_(p, ZB, X1, X2, 0.15, -0.5, yT, mWallIn, [{ a: 2.48, b: 4.49, y0: -0.5, y1: 2.6, t: 'void' }]);
   // P.ngủ 1 + bếp
@@ -317,22 +407,28 @@ L1.add(FU1, CE1); L2.add(FU2, CE2); L3.add(FU3, CE3); RF.add(FU4);
   W_(p, 1.35, X4, XR, P, -0.5, yT, mWallIn, [{ a: 15.55, b: 16.3, y0: -0.15, y1: 2.1, t: 'door', m: mWhiteGloss }]);
   W_(p, 4.45, X4, XR, P, -0.5, yT, mWallIn);
   B(p, X4 + .11, XR, yT, F[1], ZA - T / 2, 1.35, mWall); B(p, X4 + .11, XR, yT, F[1], 4.45, ZC + T / 2, mWall); // mái khối phụ
-  // --- cổng & hàng rào mặt tiền (cổng inox sơn tĩnh điện) ---
-  B(p, XF - .25, XF + .2, -0.5, 2.3, ZA - T / 2, 0.33, mStone);           // trụ đá
-  B(p, XF - .25, XF + .2, -0.5, 2.3, 4.17, 4.84, mStone);
-  B(p, XF - .25, XF + .2, -0.5, 2.3, 7.45, ZC + T / 2, mStone);
-  fins(p, 'z', XF, 0.38, 4.12, -0.05, 1.75, 0.08, 0.1, 0.14);              // hàng rào lam hiên
-  B(p, XF - .07, XF + .07, 1.75, 1.85, 0.33, 4.17, mChar);
-  for (let i = 0; i < 4; i++) { const a = 4.86 + i * 0.648; fins(p, 'z', XF, a + .02, a + .62, -0.48, 1.75, 0.13, 0.025, 0.06); B(p, XF - .04, XF + .04, -0.48, -0.42, a, a + .64, mChar); B(p, XF - .04, XF + .04, 1.69, 1.77, a, a + .64, mChar); }
-  B(p, XF - .07, XF + .07, 1.77, 1.85, 4.84, 7.45, mChar);
-  W_(p, ZB, XF + .2, X1, 0.15, -0.5, 1.2, mStone);                        // bồn cây/tường thấp hiên ↔ chỗ để xe
-  { const g = G(p, -1.6, 1.2, ZB, 0); for (let i = 0; i < 7; i++) sph(g, .32, -1.2 + i * .45, .18, 0, i % 2 ? mLeaf : mLeaf2, .7); }
-  // mái sắt hộp sơn tĩnh điện (+3.100)
-  B(p, XF + .1, X1, 3.05, 3.12, ZA, ZC, mGlassD);
-  B(p, XF + .05, XF + .15, 2.95, 3.15, ZA, ZC, mChar);
-  for (let z = ZA; z <= ZC + .01; z += 0.39) B(p, XF + .05, X1, 3.0, 3.13, z - .03, z + .03, mChar);
-  // đèn tường mặt tiền
-  for (const z of [0.25, 4.45]) { B(p, X1 - .14, X1 - .11, 1.9, 2.3, z - .07, z + .07, mChar); B(p, X1 - .15, X1 - .145, 1.95, 2.25, z - .05, z + .05, mLED); }
+  // --- cổng & hàng rào mặt tiền (theo ảnh mẫu) ---
+  const pil = (z0, z1) => { B(p, XF - .22, XF + .24, -0.5, 2.1, z0, z1, mGranL); B(p, XF - .25, XF + .27, 2.1, 2.18, z0 - .03, z1 + .03, mGranL); };
+  pil(ZA - T / 2, 0.42); pil(4.42, 4.92); pil(7.36, ZC + T / 2);              // trụ đá granite sáng
+  // hàng rào hiên: bệ đá xẻ rãnh ngang + lam xen kẽ than chì / gỗ teak
+  B(p, XF - .12, XF + .16, -0.5, 0.18, 0.42, 4.42, mGranL);
+  for (let y = -0.42; y < 0.15; y += .09) B(p, XF - .125, XF - .12, y, y + .012, 0.42, 4.42, mk(0x8a857e));
+  for (let z = 0.46; z + .1 < 4.4; z += .21) { B(p, XF - .06, XF + .04, 0.18, 1.98, z, z + .08, mGate); B(p, XF - .02, XF + .03, 0.18, 1.98, z + .08, z + .21, mTeak); }
+  B(p, XF - .07, XF + .06, 1.98, 2.04, 0.42, 4.42, mGate);
+  // cổng xe 2 cánh: tôn đặc than chì, dải nan chớp trên/dưới, tay nắm inox dài
+  const gz0 = 4.92, gz1 = 7.36, gm = (gz0 + gz1) / 2;
+  B(p, XF - .03, XF + .03, -0.46, 2.0, gz0 + .01, gz1 - .01, mGate);
+  B(p, XF - .035, XF - .03, -0.46, 2.0, gm - .006, gm + .006, mBlack);
+  for (const [ya, yb] of [[1.5, 1.88], [-0.36, 0.0]]) for (let y = ya; y < yb; y += .055) B(p, XF - .06, XF - .03, y, y + .025, gz0 + .08, gz1 - .08, mChar);
+  for (const y of [0.55, 1.05]) B(p, XF - .033, XF - .03, y, y + .008, gz0 + .08, gz1 - .08, mBlack);
+  for (const zz of [gm - .2, gm + .2]) { B(p, XF - .1, XF - .08, .45, 1.5, zz - .012, zz + .012, mSteel); for (const yy of [.5, 1.45]) B(p, XF - .085, XF - .03, yy - .01, yy + .01, zz - .006, zz + .006, mSteel); }
+  B(p, XF - .09, XF - .075, 0.92, 1.0, gm - .07, gm - .03, mBrass); B(p, XF - .09, XF - .075, 0.92, 1.0, gm + .03, gm + .07, mBrass);
+  W_(p, ZB, XF + .24, X1, 0.15, -0.5, 0.9, mGranL);                        // bồn cây thấp giữa hiên và chỗ để xe
+  plant(p, -1.5, 0.9, ZB, 1.3, 'bush', false); plant(p, -.6, 0.9, ZB, 1.1, 'bush', false);
+  // mái đua bê tông sơn than chì + đèn âm (dải tối giữa tầng 1 và ban công)
+  B(p, XB - .3, X1, 3.22, 3.46, ZA - T / 2, ZC + T / 2, mChar);
+  for (const z of [1.2, 3.4, 6.1]) downlight(p, XB + .4, 3.22, z);
+  for (const z of [1.3, 3.4, 6.1]) downlight(p, -.7, 3.22, z);
 
   // --- thang máy (hố PIT -1.400) ---
   liftLevel(p, -0.5, yT, 0);
@@ -389,23 +485,28 @@ function stairs(p, fl) {
   B(p, XB, X1, y0 - .02, y0 - .05 + .03, ZA, ZC, mStone);                // sàn ban công
   B(p, 4.7, X2 - .05, y0, y0 + .01, 5.3, ZC - .11, mCeram);              // WC2
   B(p, 13.6, X4 - .11, y0, y0 + .01, ZA + .11, 3.5, mCeram);             // WC2.1
-  B(p, XB - .02, XB + .3, y0 - SL - .12, y0 + .02, ZA - T / 2, ZC + T / 2, mWall); // diềm sàn ban công
+  B(p, XB - .02, XB + .3, y0 - SL - .14, y0 - .05, ZA - T / 2, ZC + T / 2, mFascia); // diềm sàn ban công trắng, nét chỉ
   // giếng trời: lan can kính quanh lỗ
   ring(p, WELL.x, y0, WELL.z, WELL.r);
   // tường bao
   W_(p, ZA, XB, X4 + T / 2, T, y0, yT, mWall);
   W_(p, ZC, X1, X4 + T / 2, T, y0, yT, mWall);
   // mặt tiền trục 1: 2 cửa đi nhôm hệ ra ban công
-  Wz(p, X1, ZA, ZC, T, y0, yT, mGreige, [
+  Wz(p, X1, ZA, ZC, T, y0, yT, mGrayPl, [
     { a: 1.16, b: 3.30, y0: y0, y1: y0 + 2.6, t: 'glass', n: 2, tr: y0 + 2.15 },
     { a: 4.93, b: 7.10, y0: y0, y1: y0 + 2.6, t: 'glass', n: 2, tr: y0 + 2.15 }]);
   // ban công: lan can kính cường lực 12mm + bồn cây đá
-  B(p, XB + .08, XB + .1, y0, y0 + 1.1, 0.95, 5.9, mGlass);
-  B(p, XB + .06, XB + .12, y0 + 1.08, y0 + 1.12, 0.95, 5.9, mChar);
-  B(p, XB + .02, X1 - .11, y0, y0 + 1.05, 5.9, ZC + T / 2, mStone);
-  { const g = G(p, XB + .8, y0 + 1.05, 6.85); for (let i = 0; i < 9; i++) sph(g, .38, (i % 3 - 1) * .45, .2 + (i % 2) * .1, (Math.floor(i / 3) - 1) * .4, i % 2 ? mLeaf : mLeaf2, .75); }
-  B(p, XB + .02, XB + .2, y0, y0 + .9, ZA + .11, 0.95, mWall);
-  fins(p, 'z', XB + .15, 0.12, 0.9, y0 + .9, yT + .3, 0.07, 0.09, 0.2);
+  // (theo ảnh mẫu) bệ ban công ốp marble + lan can kính không khung + bồn cây marble + 5 lam đứng than chì
+  B(p, XB - .08, XB + .14, y0 - .05, y0 + .5, 0.85, ZC + T / 2, mMarble);
+  B(p, XB + .03, XB + .045, y0 + .5, y0 + 1.12, 0.87, 5.62, mGlass);
+  for (let z = 1.1; z < 5.6; z += 1.1) B(p, XB + .02, XB + .055, y0 + .5, y0 + .58, z - .03, z + .03, mSteel);
+  B(p, XB - .08, XB + .95, y0 - .05, y0 + 1.12, 5.62, ZC + T / 2, mMarble);
+  B(p, XB + .04, XB + .85, y0 + 1.1, y0 + 1.13, 5.72, ZC - .02, mSoil);
+  plant(p, XB + .45, y0 + 1.12, 6.2, 1.1, 'bush', false); plant(p, XB + .45, y0 + 1.12, 7.2, 1.1, 'bush', false);
+  for (let i = 0; i < 5; i++) { const z = 5.66 + i * .44; B(p, XB + .05, XB + .45, y0 + 1.12, yT, z, z + .2, mChar); }
+  // cột trang trí lam gỗ ngang chạy từ mái đua tầng 1 lên hết lan can tầng 3
+  B(p, XB - .1, XB + .22, F[1] - .45, F[2] + 1.05, ZA + .12, 0.85, mSlat);
+  curtain(p, X1 + .25, 1.25, 3.25, y0 + .05, y0 + 2.6); curtain(p, X1 + .25, 4.98, 7.05, y0 + .05, y0 + 2.6);
   // hậu trục 4
   Wz(p, X4, ZA, ZC, T, y0, yT, mWall, [{ a: 0.9, b: 1.6, y0: y0 + 1.6, y1: y0 + 2.4, t: 'win', n: 1 }, { a: 5.0, b: 7.0, y0: y0 + .9, y1: y0 + 2.5, t: 'win', n: 2 }]);
   // vách ngăn
@@ -437,16 +538,16 @@ function ring(p, x, y, z, r) {
   slab(p, [[1.05, ZA], [X4, ZA], [X4, ZC], [1.05, ZC]], [{ c: [WELL.x, WELL.z, WELL.r] }, { r: [STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1] }], y0 - .02, y0, mOak);
   B(p, XB, 1.05, y0 - .02, y0 + .01, ZA, ZC, mDeck);                      // sân chơi: sàn gỗ ngoài trời
   B(p, 14.0, X4 - .11, y0, y0 + .01, ZA + .11, 3.2, mCeram);             // WC3
-  B(p, XB - .02, XB + .3, y0 - SL - .1, y0 + 1.0, ZA - T / 2, ZC + T / 2, mWall); // lan can xây sân chơi
+  B(p, XB - .08, XB + .3, y0 - SL - .1, y0 + 1.05, 0.85, ZC + T / 2, mWall); // lan can xây sân chơi (dải trắng đặc)
+  B(p, XB + .02, XB + .3, y0 + 1.05, yT, 4.42, 4.68, mWall);                 // cột trắng giữa 2 khoang
+  W_(p, ZC, XB, X1, T, y0 + 1.05, yT, mWall);
+  for (const [z, s, t] of [[.6, 1.2, 'broad'], [2.1, .9, 'broad'], [6.2, 1.5, 'palm']]) plant(FU3, XB + .6, y0, z, s, t);
   ring(p, WELL.x, y0, WELL.z, WELL.r);
   W_(p, ZA, XB, X4 + T / 2, T, y0, yT, mWall);
   W_(p, ZC, X1, X4 + T / 2, T, y0, yT, mWall);
-  W_(p, ZC, XB, X1, T, y0, y0 + 1.0, mWall);
-  // lam đứng trang trí đầu hồi (như phối cảnh)
-  fins(p, 'z', XB + .25, 0.2, 1.25, y0 + 1.0, yT, 0.07, 0.1, 0.22);
-  fins(p, 'z', XB + .25, 6.5, 7.6, y0 + 1.0, yT, 0.07, 0.1, 0.22);
+    // lam đứng trang trí đầu hồi (như phối cảnh)
   // phòng thờ
-  Wz(p, 1.05, ZA, 3.17, P, y0, yT, mWallIn, [{ a: 1.4, b: 2.9, y0, y1: y0 + 2.5, t: 'glass', n: 3 }]);
+  Wz(p, 1.05, ZA, 3.17, .16, y0, yT, mGrayPl, [{ a: 1.35, b: 2.85, y0, y1: y0 + 2.55, t: 'glass', n: 2, tr: y0 + 2.1 }]);
   W_(p, 3.17, 1.05, X2, P, y0, yT, mWallIn, [{ a: 3.0, b: 4.7, y0, y1: y0 + 2.5, t: 'void' }]);
   Wz(p, X2, ZA, 3.17, P, y0, yT, mWallIn);
   // khối sân chơi ↔ trong nhà: vách kính
@@ -472,13 +573,13 @@ function ring(p, x, y, z, r) {
   slab(p, [[XB - .15, ZA - T / 2], [X4 + T / 2, ZA - T / 2], [X4 + T / 2, ZC + T / 2], [XB - .15, ZC + T / 2]],
     [{ c: [WELL.x, WELL.z, WELL.r] }, { r: [STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1] }], y0 - SL, y0 - .02, mWall);
   slab(p, [[XB + .1, ZA + .1], [X4, ZA + .1], [X4, ZC - .1], [XB + .1, ZC - .1]], [{ c: [WELL.x, WELL.z, WELL.r] }, { r: [STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1] }], y0 - .02, y0, mRoof);
-  // trần gỗ ốp đáy sênô phía trước (như phối cảnh)
-  B(p, XB - .15, X1, y0 - SL - .02, y0 - SL, ZA + .1, ZC + .05, mWal);
-  // diềm mái + tường chắn mái cao 1000
-  B(p, XB - .2, XB + .05, y0 - SL - .05, y0 + 1.0, ZA - T / 2, ZC + T / 2, mWall);
-  W_(p, ZA, XB, X4 + T / 2, T, y0, y0 + 1.0, mWall);
-  W_(p, ZC, XB, X4 + T / 2, T, y0, y0 + 1.0, mWall);
-  Wz(p, X4, ZA, ZC, T, y0, y0 + 1.0, mWall);
+  // trần sân chơi sơn be ấm + đèn âm (theo ảnh mẫu)
+  B(p, XB - .15, X1 + 1.05, y0 - SL - .02, y0 - SL, ZA + .1, ZC + .05, mCeilWarm);
+  for (const z of [2.0, 6.1]) downlight(p, XB + .7, y0 - SL - .02, z);
+  // diềm mái trắng dày + lan can kính trụ đen trên sân thượng (theo ảnh mẫu)
+  B(p, XB - .2, XB + .05, y0 - SL - .08, y0 + .18, ZA - T / 2, ZC + T / 2, mWall);
+  W_(p, ZA, XB, X4 + T / 2, T, y0, y0 + .18, mWall); W_(p, ZC, XB, X4 + T / 2, T, y0, y0 + .18, mWall); Wz(p, X4, ZA, ZC, T, y0, y0 + .18, mWall);
+  rail(p, 'z', XB - .07, ZA, ZC, y0 + .18); rail(p, 'x', ZA, XB, X4, y0 + .18); rail(p, 'x', ZC, XB, X4, y0 + .18); rail(p, 'z', X4, ZA, ZC, y0 + .18);
   // giếng trời: hộp kính lấy sáng
   B(p, WELL.x - 1.15, WELL.x + 1.15, y0, y0 + .5, WELL.z - 1.15, WELL.z + 1.15, mWall);
   B(p, WELL.x - 1.15, WELL.x + 1.15, y0 + .5, y0 + .52, WELL.z - 1.15, WELL.z + 1.15, mGlass);
@@ -495,16 +596,18 @@ function ring(p, x, y, z, r) {
   liftLevel(p, y0 - SL, y0 + 2.6, 3);
   stairs(L3, 2);
   B(p, X1 + 1, X2 - .5, y0, y0 + .6, 0.4, 1.4, mk(0xdcdad6));          // bồn nước / máy nước nóng NLMT (gợi ý)
-  for (let i = 0; i < 4; i++) { const g = G(FU4, 1.5 + i * 3.6, y0, 7.2); cyl(g, .3, .5, 0, .25, 0, mChar); sph(g, .45, 0, .75, 0, mLeaf, .8); }
+  // sân thượng: bồn cây xi măng 2 góc + bộ ghế mây
+  for (const z of [0.75, 7.0]) { B(FU4, XB + .1, XB + 1.0, y0, y0 + .55, z - .45, z + .45, mPlanter); plant(FU4, XB + .55, y0 + .55, z, 1.3, z < 2 ? 'broad' : 'palm', false); plant(FU4, XB + .55, y0 + .55, z + (z < 2 ? .25 : -.25), .9, 'bush', false); }
+  rattanChair(FU4, -.7, y0, 2.9, 0); rattanChair(FU4, -.7, y0, 4.9, 0);
+  { const g = G(FU4, -.65, y0, 3.9); cyl(g, .34, .42, 0, .21, 0, mRattan, 24, .3); cyl(g, .36, .03, 0, .43, 0, mWal, 32); } plant(FU4, -.65, y0 + .45, 3.9, .35, 'bush');
 }
 
 /* =====================================================================
    6. TRẦN THẠCH CAO (giật cấp + hắt LED + đèn âm trần)
    ===================================================================== */
-const dlGeo = new THREE.CylinderGeometry(.05, .05, .012, 16);
 function downlights(p, x0, x1, z0, z1, nx, nz, y) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const m = new THREE.Mesh(dlGeo, mLEDw); m.position.set(x0 + (x1 - x0) * (i + .5) / nx, y - .006, z0 + (z1 - z0) * (j + .5) / nz); p.add(m);
+    const m = new THREE.Mesh(dlG(), mLEDw); m.position.set(x0 + (x1 - x0) * (i + .5) / nx, y - .006, z0 + (z1 - z0) * (j + .5) / nz); p.add(m);
   }
 }
 function tray(p, x0, x1, z0, z1, o = {}) {
@@ -528,7 +631,7 @@ function tray(p, x0, x1, z0, z1, o = {}) {
     for (let x = x0 + m / 2 + .5; x < x1 - .3; x += sp) { downlight(p, x, yb - t, z0 + m / 2); downlight(p, x, yb - t, z1 - m / 2); }
   }
 }
-function downlight(p, x, y, z) { const d = new THREE.Mesh(dlGeo, mLEDw); d.position.set(x, y - .006, z); p.add(d); }
+function downlight(p, x, y, z) { const d = new THREE.Mesh(dlG(), mLEDw); d.position.set(x, y - .006, z); p.add(d); }
 function flatCeil(p, x0, x1, z0, z1, y, nx = 2, nz = 2) { B(p, x0, x1, y - .05, y, z0, z1, mCeil, false); downlights(p, x0 + .3, x1 - .3, z0 + .3, z1 - .3, nx, nz, y - .05); }
 {
   const ti = .11;
@@ -556,29 +659,100 @@ function flatCeil(p, x0, x1, z0, z1, y, nx = 2, nz = 2) { B(p, x0, x1, y - .05, 
    7. NỘI THẤT – hiện đại tối giản: gỗ sồi + óc chó + trắng ngà + be + than chì
    ===================================================================== */
 function sofa(p, x, y, z, yaw, len, dep = .95, mat = mFab) {
-  const g = G(p, x, y, z, yaw);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) bx(g, .05, .1, .05, s * (dep / 2 - .08), .05, t * (len / 2 - .08), mBlack);
-  bx(g, dep, .2, len, 0, .2, 0, mat);                                    // khung
-  bx(g, dep - .25, .14, len - .2, .09, .37, 0, mat);                     // đệm ngồi
-  bx(g, .22, .42, len, -dep / 2 + .11, .51, 0, mat);                     // tựa
-  const n = Math.max(1, Math.round((len - .2) / .9));
-  for (let i = 0; i < n; i++) { const zz = -len / 2 + .1 + (len - .2) * (i + .5) / n; bx(g, .16, .36, (len - .2) / n - .04, -dep / 2 + .3, .6, zz, mat); }
-  bx(g, dep, .22, .1, 0, .41, len / 2 - .05, mat); bx(g, dep, .22, .1, 0, .41, -len / 2 + .05, mat);
-  bx(g, .12, .3, .3, -dep / 2 + .42, .55, len / 2 - .35, mFabD); bx(g, .12, .28, .28, -dep / 2 + .42, .55, -len / 2 + .38, mLinen);
+  const g = G(p, x, y, z, yaw), arm = .16, inner = len - 2 * arm;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) cyl(g, .018, .12, s * (dep / 2 - .1), .06, t * (len / 2 - .1), mBlack, 10, .012);
+  bx(g, dep, .2, len, 0, .22, 0, mat, .03);                               // khung đế
+  bx(g, .16, .34, len, -dep / 2 + .08, .49, 0, mat, .05);                 // lưng khung
+  for (const s of [-1, 1]) soft(g, dep, .3, arm, 0, .45, s * (len / 2 - arm / 2), mat, .07); // tay vịn bo tròn
+  const n = Math.max(1, Math.round(inner / .78)), sw = inner / n;
+  for (let i = 0; i < n; i++) {
+    const zz = -inner / 2 + sw * (i + .5);
+    soft(g, dep - .2, .17, sw - .015, .08, .405, zz, mat, .06);           // đệm ngồi
+    const b = soft(g, .2, .44, sw - .02, -dep / 2 + .25, .7, zz, mat, .08); b.rotation.z = .13; // đệm tựa ngả
+  }
+  const p1 = soft(g, .13, .4, .4, -dep / 2 + .42, .66, inner / 2 - .28, mFabD, .06); p1.rotation.set(0, 0, .22);
+  const p2 = soft(g, .13, .38, .38, -dep / 2 + .42, .65, -inner / 2 + .3, mLinen, .06); p2.rotation.set(0, 0, .22);
   return g;
 }
 function chair(p, x, y, z, yaw) {
   const g = G(p, x, y, z, yaw);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) cyl(g, .015, .45, s * .19, .225, t * .19, mBlack, 8);
-  bx(g, .46, .06, .46, 0, .47, 0, mFab); bx(g, .05, .42, .44, -.22, .72, 0, mWal);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) { const l = cyl(g, .014, .46, s * .18, .23, t * .18, mWal, 10, .02); l.rotation.set(t * .05, 0, -s * .05); }
+  bx(g, .44, .03, .44, 0, .455, 0, mWal, .01);
+  soft(g, .44, .06, .44, .01, .495, 0, mFab, .025);                       // đệm ngồi
+  const b = bx(g, .035, .36, .42, -.22, .76, 0, mWal, .012); b.rotation.z = .1;  // tựa gỗ óc chó
+  soft(g, .04, .26, .38, -.19, .76, 0, mFab, .015).rotation.z = .1;
   return g;
 }
 function stool(p, x, y, z, h = .76) { const g = G(p, x, y, z); cyl(g, .2, .05, 0, h, 0, mWal); cyl(g, .025, h - .04, 0, (h - .04) / 2, 0, mBlack, 10); cyl(g, .2, .02, 0, .01, 0, mBlack); cyl(g, .16, .015, 0, h * .4, 0, mBlack, 24); return g; }
-function plant(p, x, y, z, s = 1) {
-  const g = G(p, x, y, z); cyl(g, .2 * s, .42 * s, 0, .21 * s, 0, mChar, 20, .23 * s);
-  cyl(g, .19 * s, .02, 0, .42 * s, 0, mSoil); cyl(g, .02, .7 * s, 0, .75 * s, 0, mk(0x5b4636), 6);
-  const r = rng(Math.floor(x * 100 + z * 7));
-  for (let i = 0; i < 7; i++) sph(g, (.18 + r() * .12) * s, (r() - .5) * .45 * s, (1.0 + r() * .7) * s, (r() - .5) * .45 * s, r() < .5 ? mLeaf : mLeaf2, .75);
+// ---- Cây xanh: lá thật (InstancedMesh), 3 kiểu: 'broad' lá bản to, 'palm' cau/dừa cảnh, 'bush' bụi lá nhỏ ----
+function leafGeo(len, wid, bend) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(wid, len * .2, wid * .9, len * .7, 0, len); s.bezierCurveTo(-wid * .9, len * .7, -wid, len * .2, 0, 0);
+  const g = new THREE.ShapeGeometry(s, 5), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) { const t = q.getY(i) / len; q.setZ(i, bend * len * t * t + Math.abs(q.getX(i)) * .35); }
+  g.computeVertexNormals(); return g;
+}
+function foliage(p, type, pts) {          // pts: [{x,y,z,yaw,pitch,len}]
+  _LEAF ??= { broad: leafGeo(1, .32, .35), palm: leafGeo(1, .05, .5), bush: leafGeo(1, .45, .2) };
+  _mLeafI ??= mk(0xffffff, { roughness: .55, side: THREE.DoubleSide, envMapIntensity: .4 });
+  const LC = [0x3f6634, 0x4d7a3c, 0x5c8a44, 0x35562c, 0x6b9a4e], im = new THREE.InstancedMesh(_LEAF[type], _mLeafI, pts.length), d = new THREE.Object3D(), c = new THREE.Color();
+  pts.forEach((q, i) => { d.position.set(q.x, q.y, q.z); d.rotation.set(0, 0, 0); d.rotateY(q.yaw); d.rotateX(q.pitch); d.scale.setScalar(q.len); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.setHex(LC[i % LC.length])); });
+  im.castShadow = true; im.receiveShadow = true; p.add(im); return im;
+}
+function plant(p, x, y, z, s = 1, type = 'broad', pot = true) {
+  const g = G(p, x, y, z), r = rng(Math.floor(x * 131 + z * 17 + y * 7) + 3);
+  let base = 0;
+  if (pot) {
+    cyl(g, .17 * s, .44 * s, 0, .22 * s, 0, mPlanter, 28, .22 * s);       // chậu xi măng
+    cyl(g, .225 * s, .03 * s, 0, .44 * s, 0, mPlanter, 28);
+    cyl(g, .2 * s, .02, 0, .435 * s, 0, mSoil); base = .44 * s;
+  }
+  const pts = [];
+  if (type === 'broad') {                       // bàng Singapore / thiên điểu
+    const n = 26;
+    for (let i = 0; i < n; i++) {
+      const h = base + (.25 + r() * .95) * s, yaw = r() * 6.283, st = .05 * s;
+      cyl(g, .008 * s, h - base, Math.cos(yaw) * st * .3, (h + base) / 2, Math.sin(yaw) * st * .3, mk(0x4a5c33), 5);
+      pts.push({ x: -Math.sin(yaw) * st, y: h, z: -Math.cos(yaw) * st, yaw, pitch: -(.5 + r() * .7), len: (.28 + r() * .16) * s });
+    }
+  } else if (type === 'palm') {                 // cau cảnh: nhiều tàu lá mảnh
+    for (let f = 0; f < 9; f++) {
+      const yaw = r() * 6.283, h = base + (.6 + r() * .7) * s, ln = (.6 + r() * .4) * s;
+      cyl(g, .01 * s, h - base, 0, (h + base) / 2, 0, mk(0x6b7f3a), 5);
+      for (let k = 0; k < 16; k++) { const t = k / 16, a = yaw - Math.PI / 2 + (k % 2 ? .9 : -.9), dx = Math.cos(yaw) * ln * t, dz = -Math.sin(yaw) * ln * t;
+        pts.push({ x: dx, y: h + ln * .25 * t - ln * .45 * t * t, z: dz, yaw: a, pitch: -(1.2 + t * .5), len: (.32 - .14 * t) * s }); }
+    }
+  } else {                                      // bụi lá nhỏ
+    const n = 160 * s;
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = Math.sqrt(r()) * .42 * s, h = base + (.08 + r() * .5) * s;
+      pts.push({ x: Math.cos(a) * rr, y: h, z: Math.sin(a) * rr, yaw: r() * 6.283, pitch: -(.3 + r() * 1.2), len: (.09 + r() * .05) * s }); }
+  }
+  foliage(g, type, pts);
+  return g;
+}
+function tree(p, x, y, z, h = 5.5, rad = 2) {
+  const g = G(p, x, y, z), r = rng(Math.floor(x * 7 + z * 13)), bark = mk(0x5e4c3c, { roughness: 1 });
+  cyl(g, .09, h * .55, 0, h * .275, 0, bark, 10, .14);
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), m = cyl(g, .045, h * .35, Math.cos(a) * .35, h * .62, Math.sin(a) * .35, bark, 6, .07); m.rotation.set(Math.sin(a) * .55, 0, -Math.cos(a) * .55); }
+  const pts = [];
+  for (let i = 0; i < 1400; i++) { const a = r() * 6.283, b = Math.acos(2 * r() - 1), rr = rad * Math.cbrt(r());
+    pts.push({ x: Math.cos(a) * Math.sin(b) * rr, y: h * .72 + Math.cos(b) * rr * .7, z: Math.sin(a) * Math.sin(b) * rr, yaw: r() * 6.283, pitch: -(r() * 2.4), len: .2 + r() * .12 }); }
+  foliage(g, 'bush', pts);
+  return g;
+}
+// rèm voan xếp ly
+function curtain(p, x, z0, z1, y0, y1) {
+  const w = z1 - z0, n = Math.round(w / .05), g = new THREE.PlaneGeometry(w, y1 - y0, n, 1), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) / w * n * Math.PI) * .035);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mSheer); m.rotation.y = Math.PI / 2; m.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); p.add(m);
+  B(p, x - .02, x + .02, y1, y1 + .03, z0 - .05, z1 + .05, mChar);
+}
+// ghế mây ngoài trời
+function rattanChair(p, x, y, z, yaw) {
+  const g = G(p, x, y, z, yaw);
+  soft(g, .72, .36, .72, 0, .22, 0, mRattan, .1);
+  soft(g, .16, .38, .72, -.3, .5, 0, mRattan, .07); for (const s of [-1, 1]) soft(g, .62, .22, .12, .02, .46, s * .3, mRattan, .05);
+  soft(g, .55, .1, .5, .05, .45, 0, mLinen, .045); const b = soft(g, .12, .34, .5, -.2, .64, 0, mLinen, .05); b.rotation.z = .15;
   return g;
 }
 function pendant(p, x, yTop, z, len = 1.0, col = mBlack) {
@@ -588,12 +762,17 @@ function pendant(p, x, yTop, z, len = 1.0, col = mBlack) {
 }
 function bed(p, x, y, z, yaw, w = 1.6, l = 2.0) {
   const g = G(p, x, y, z, yaw);   // đầu giường phía -x
-  bx(g, l + .1, .28, w + .1, .02, .14 + .04, 0, mOak); bx(g, l, .2, w, .02, .42, 0, mLinen);
-  bx(g, l * .62, .07, w + .06, .28, .55, 0, mFab); bx(g, .12, .07, w + .08, -.04, .555, 0, mFabD);
-  for (const s of [-1, 1]) bx(g, .38, .13, w / 2 - .12, -l / 2 + .28, .58, s * (w / 4), mLinen);
-  bx(g, .1, 1.1, w + .5, -l / 2 - .05, .55, 0, mWal);                          // đầu giường óc chó
-  bx(g, .02, .02, w + .5, -l / 2, 1.1, 0, mLED);
-  for (const s of [-1, 1]) { bx(g, .42, .42, .48, -l / 2 + .26, .21, s * (w / 2 + .38), mOak); cyl(g, .08, .32, -l / 2 + .26, .58, s * (w / 2 + .38), mLinen, 16, .1); }
+  bx(g, l + .1, .26, w + .1, .02, .17, 0, mOak, .02);                         // khung gỗ sồi
+  soft(g, l, .22, w, .02, .41, 0, mLinen, .06);                                // nệm
+  soft(g, l * .7, .09, w + .08, .3, .54, 0, mLinen, .045);                     // chăn phủ trùm mép
+  soft(g, l * .26, .05, w + .1, .48, .595, 0, mFab, .025);                     // khăn trải chân giường
+  for (const s of [-1, 1]) { const q = soft(g, .3, .16, w / 2 - .1, -l / 2 + .26, .61, s * (w / 4), mLinen, .07); q.rotation.z = .25; }
+  for (const s of [-1, 1]) soft(g, .14, .3, .4, -l / 2 + .38, .64, s * (w / 4 - .05), mFabD, .05).rotation.z = .3;
+  soft(g, .08, 1.1, w + .5, -l / 2 - .05, .55, 0, mFab, .04);                  // đầu giường bọc nỉ
+  bx(g, .06, 1.2, w + .7, -l / 2 - .12, .6, 0, mWal, .01);                      // ốp óc chó phía sau
+  bx(g, .02, .02, w + .5, -l / 2 - .01, 1.1, 0, mLED);
+  for (const s of [-1, 1]) { bx(g, .42, .42, .48, -l / 2 + .26, .21, s * (w / 2 + .38), mOak, .015); cyl(g, .08, .32, -l / 2 + .26, .58, s * (w / 2 + .38), mLinen, 16, .1); }
+  g.children.forEach(c => { c.position.x += .25; });                              // áp sát tường, không xuyên tường
   return g;
 }
 function wardrobe(p, x0, x1, z0, z1, y, h = 2.5) {
@@ -723,8 +902,7 @@ function rug(p, x0, x1, z0, z1, y, m = mRug) { B(p, x0, x1, y, y + .012, z0, z1,
   // sân chơi (bán ngoài trời): sofa ngoài trời + cây
   sofa(p, -.6, y, 3.9, 0, 2.6, .85, mFab);
   { const g = G(p, .6, y, 3.9); cyl(g, .45, .04, 0, .4, 0, mWal, 32); cyl(g, .1, .38, 0, .19, 0, mBlack); }
-  for (const z of [.6, 6.8, 5.2]) plant(p, -1.1, y, z, 1.2);
-  for (let i = 0; i < 6; i++) plant(p, -1.2 + i * .01, y + 1.0, .9 + i * .02 + i * 1.0, .5);
+  for (const z of [1.6, 3.3]) plant(p, XB + .11, y + 1.05, z, .8, 'bush', false);
   // bếp phụ
   B(p, 11.0, 13.4, y, y + .86, ZA + .11, .71, mOak); B(p, 10.98, 13.42, y + .86, y + .9, ZA + .11, .73, mQuartz); B(p, 11.0, 13.4, y + 1.5, y + 2.3, ZA + .11, .45, mWhiteGloss);
   B(p, 11.2, 11.8, y + .9, y + .905, .2, .6, mBlack); B(p, 12.6, 13.1, y + .87, y + .905, .22, .58, mSteel);
@@ -828,7 +1006,7 @@ label(-0.25, 1.9, 6.235, 'VinFast VF8<small>4750×1934×1667</small>', CAR, 'car
 /* =====================================================================
    10. ĐIỀU KHIỂN, GÓC NHÌN, NGÀY/ĐÊM
    ===================================================================== */
-const flags = { f2: true, f3: true, rf: true, ceil: true, car: true, lbl: false, dim: false, furn: true, night: false };
+const flags = { hq: true, f2: true, f3: true, rf: true, ceil: true, car: true, lbl: false, dim: false, furn: true, night: false };
 function applyVis() {
   L2.visible = flags.f2; L3.visible = flags.f3 && flags.f2; RF.visible = flags.rf && flags.f3 && flags.f2;
   CE1.visible = flags.ceil; CE2.visible = flags.ceil; CE3.visible = flags.ceil;
@@ -840,7 +1018,7 @@ function visibleDeep(o) { while (o) { if (!o.visible) return false; o = o.parent
 
 const VIEWS = {
   ext: { pos: [-19.5, 8, 18], tgt: [2, 5.2, 3.6], f: { f2: 1, f3: 1, rf: 1, ceil: 1 } },
-  front: { pos: [-33, 6, 3.9], tgt: [0, 5.6, 3.9], f: { f2: 1, f3: 1, rf: 1, ceil: 1 } },
+  front: { pos: [-34, 6, 1.7], tgt: [0, 5.8, 1.7], f: { f2: 1, f3: 1, rf: 1, ceil: 1 } },
   rear: { pos: [32, 9, -9], tgt: [8, 5, 3.9], f: { f2: 1, f3: 1, rf: 1, ceil: 1 } },
   doll: { pos: [-3.5, 17, 17.5], tgt: [7.0, 0, 3.4], f: { f2: 0, f3: 0, rf: 0, ceil: 0 }, clip: 2.45 },
   doll2: { pos: [-3.5, 21, 17.5], tgt: [7.0, 3.9, 3.4], f: { f2: 1, f3: 0, rf: 0, ceil: 0 }, clip: F[1] + 2.45 },
@@ -894,8 +1072,35 @@ document.getElementById('toggle').addEventListener('click', () => document.getEl
 const keys = {};
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
+
+// ---------- Hậu kỳ: khử răng cưa MSAA + đổ bóng tiếp xúc GTAO ----------
+class GTAONoGlass extends GTAOPass {          // kính / rèm không che AO
+  overrideVisibility() { super.overrideVisibility(); this.scene.traverse(o => { if (o.material && o.material.transparent) o.visible = false; }); }
+}
+const DPR = () => Math.min(devicePixelRatio, 2);
+const rt = new THREE.WebGLRenderTarget(innerWidth * DPR(), innerHeight * DPR(), { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.setPixelRatio(DPR()); composer.setSize(innerWidth, innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAONoGlass(scene, camera, innerWidth * DPR(), innerHeight * DPR());
+gtao.updateGtaoMaterial({ radius: .55, distanceExponent: 1.6, thickness: 1.5, scale: 1.15, samples: 16, distanceFallOff: 1 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 7, rings: 2, samples: 16 });
+gtao.blendIntensity = .95;
+composer.addPass(gtao);
+composer.addPass(new OutputPass());
+function draw() { if (flags.hq) composer.render(); else renderer.render(scene, camera); }
+// xuất ảnh HD (gấp 2 độ phân giải màn hình, tối thiểu ~2800px ngang)
+function exportPNG() {
+  const k = Math.max(2, 2800 / innerWidth), w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(k); composer.setPixelRatio(k); composer.setSize(w, h);
+  draw();
+  const url = renderer.domElement.toDataURL('image/png');
+  renderer.setPixelRatio(DPR()); composer.setPixelRatio(DPR()); composer.setSize(w, h);
+  const a = document.createElement('a'); a.href = url; a.download = 'phoi-canh-nha-chu-thai-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove();
+}
+document.getElementById('shot').addEventListener('click', exportPNG);
 const tmp = new THREE.Vector3(), clock = new THREE.Clock();
 function updateLabels() {
   const w = innerWidth, h = innerHeight;
@@ -926,7 +1131,7 @@ function tick() {
     if (mv.lengthSq()) { mv.normalize().multiplyScalar(s); camera.position.add(mv); controls.target.add(mv); }
   }
   controls.update();
-  renderer.render(scene, camera);
+  draw();
   updateLabels();
   requestAnimationFrame(tick);
 }
